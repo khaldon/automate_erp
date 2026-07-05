@@ -1,0 +1,25 @@
+{
+  "manifest_version": 3,
+  "name": "Smartee ERP Task Recorder",
+  "version": "1.0.2",
+  "description": "Record and playback tasks on Smartee ERP",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting",
+    "tabs"
+  ],
+  "host_permissions": [
+    "https://erp.smarteealigners.eu/*"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://erp.smarteealigners.eu/*"],
+      "js": ["content.js"],
+      "run_at": "document_end"
+    }
+  ]
+}
