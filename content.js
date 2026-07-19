@@ -7,141 +7,57 @@ if (window.__smarteeRecorderLoaded) {
 }
 
 function initRecorder() {
-    let isRecording = false;
-    let recordedActions = [];
-    console.log('✅ Smartee Recorder content script initialized');
-
-    chrome.storage.local.get(['isRecording', 'recordedActions'], (data) => {
-        if (data.isRecording) {
-            isRecording = true;
-            recordedActions = data.recordedActions || [];
-            document.addEventListener('click', onClick, true);
-            document.addEventListener('change', onChange, true);
-        }
-    });
+    console.log('✅ Smartee content script initialized');
 
     chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
         switch (request.action) {
             case 'ping':
-                sendResponse({ status: 'ready', count: recordedActions.length });
+                sendResponse({ status: 'ready' });
                 return false;
-            case 'startRecording':
-                isRecording = true;
-                recordedActions = [];
-                document.addEventListener('click', onClick, true);
-                document.addEventListener('change', onChange, true);
-                sendResponse({ success: true });
-                return false;
-            case 'stopRecording':
-                isRecording = false;
-                document.removeEventListener('click', onClick, true);
-                document.removeEventListener('change', onChange, true);
-                sendResponse({ success: true, actions: recordedActions });
-                return false;
-            case 'playActions':
-                playActions(request.actions, request.caseNumber)
-                    .then(result => sendResponse(result))
-                    .catch(err => sendResponse({ success: false, error: err.message }));
-                return true; // Indicates an async response
             case 'runAutoWorkflow':
-                // Pass the case number received from the popup
-                runAutoWorkflow(request.caseNumber)
+                // Pass the array of case numbers received from the popup
+                runAutoWorkflowBatch(request.caseNumbers)
                     .then(result => sendResponse(result))
                     .catch(err => sendResponse({ success: false, error: err.message }));
                 return true; // Indicates an async response
         }
     });
 
-    // ---- EVENT HANDLERS & SELECTOR BUILDER (Unchanged for Recording) ----
-    function onClick(e) {
-        if (!isRecording) return;
-        const el = e.target;
-        if (el.type === 'checkbox' || el.type === 'radio') return;
-        const hoverAnchorEl = el.closest('.el-select, .el-input, .el-tooltip__trigger, .el-dropdown');
-        const hoverAnchor = (hoverAnchorEl && hoverAnchorEl !== el) ? buildSelector(hoverAnchorEl) : null;
-        const action = { type: 'click', selector: buildSelector(el), text: el.textContent?.trim().substring(0, 80) || '', tagName: el.tagName, hoverAnchor };
-        recordedActions.push(action);
-        chrome.storage.local.set({ recordedActions: recordedActions });
-    }
-
-    function onChange(e) {
-        if (!isRecording) return;
-        const el = e.target;
-        const action = { type: 'change', selector: buildSelector(el), inputType: el.type || '', value: el.type === 'checkbox' ? el.checked : el.value, tagName: el.tagName };
-        recordedActions.push(action);
-        chrome.storage.local.set({ recordedActions: recordedActions });
-    }
-
-    function buildSelector(el) {
-        // Retained your robust selector builder logic here...
-        const isStateClass = (c) => /^is-/.test(c) || /(hover|active|focus|checked|unchecked|current|selected|stripe|opened|expand|collaps|disabled|loading|indeterminate)/i.test(c);
-        const isUnique = (sel) => {
+    async function runAutoWorkflowBatch(caseNumbers) {
+        console.log(`🚀 Starting batch processing of ${caseNumbers.length} cases...`);
+        let successCount = 0;
+        let failCount = 0;
+        
+        for (let i = 0; i < caseNumbers.length; i++) {
+            const caseNum = caseNumbers[i];
+            console.log(`⏳ Processing case ${i + 1} of ${caseNumbers.length}: ${caseNum}`);
+            
             try {
-                let nodes = [];
-                if (sel.startsWith('xpath=')) {
-                    const result = document.evaluate(sel.substring(6), document, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
-                    for (let i = 0; i < result.snapshotLength; i++) nodes.push(result.snapshotItem(i));
+                const result = await runAutoWorkflow(caseNum);
+                if (result.success) {
+                    successCount++;
                 } else {
-                    nodes = Array.from(document.querySelectorAll(sel));
+                    failCount++;
                 }
-                return nodes.filter(e => e.offsetWidth > 0 && e.offsetHeight > 0).length === 1;
-            } catch (e) { return false; }
-        };
-
-        const text = el.textContent?.trim();
-        if (text && text.length > 0 && text.length < 60) {
-            const cleanText = text.replace(/"/g, '');
-            const tag = el.tagName.toLowerCase();
-            const liItem = el.closest('.el-select-dropdown__item');
-            if (liItem) {
-                const xpath = `xpath=//li[contains(@class, "el-select-dropdown__item") and contains(normalize-space(.), "${cleanText}")]`;
-                if (isUnique(xpath)) return xpath;
+            } catch (err) {
+                console.error(`❌ Case ${caseNum} failed with error:`, err);
+                failCount++;
             }
-            const ownStableClasses = Array.from(el.classList || []).filter(c => !isStateClass(c) && c.length > 1);
-            if (ownStableClasses.length > 0) {
-                const xpath = `xpath=//${tag}[contains(@class,"${ownStableClasses[0]}") and contains(normalize-space(.), "${cleanText}")]`;
-                if (isUnique(xpath)) return xpath;
-            }
-            if (el.children.length === 0) {
-                const xpath = `xpath=//${tag}[normalize-space(text())="${cleanText}"]`;
-                if (isUnique(xpath)) return xpath;
+            
+            // Wait 2 seconds before the next case (if there is one)
+            if (i < caseNumbers.length - 1) {
+                console.log(`⏱️ Waiting 2 seconds before next case...`);
+                await sleep(2000);
             }
         }
-        const tr = el.closest('tr');
-        if (tr) {
-            const rowText = tr.textContent?.trim().replace(/\s+/g, ' ').substring(0, 80);
-            if (rowText) {
-                const cleanRowText = rowText.replace(/"/g, '');
-                const checkboxContainer = el.closest('.vxe-cell--checkbox, .el-checkbox, [class*="cell--checkbox"]');
-                const td = el.closest('td');
-                const colClass = td && Array.from(td.classList).find(c => /^col[-_]?\d+$/i.test(c));
-                let targetXpath = null;
-                if (checkboxContainer) {
-                    const containerTag = checkboxContainer.tagName.toLowerCase();
-                    const stableClass = Array.from(checkboxContainer.classList).find(c => /checkbox/i.test(c) && !isStateClass(c));
-                    const classPart = stableClass || 'checkbox';
-                    targetXpath = colClass ? `xpath=//tr[contains(normalize-space(.), "${cleanRowText}")]//td[contains(@class,"${colClass}")]//${containerTag}[contains(@class,"${classPart}")]` : `xpath=//tr[contains(normalize-space(.), "${cleanRowText}")]//${containerTag}[contains(@class,"${classPart}")]`;
-                } else if (colClass) {
-                    targetXpath = `xpath=//tr[contains(normalize-space(.), "${cleanRowText}")]//td[contains(@class,"${colClass}")]`;
-                }
-                if (targetXpath && isUnique(targetXpath)) return targetXpath;
-            }
-        }
-        let path = [];
-        let current = el;
-        while (current && current.nodeType === 1) {
-            let sel = current.tagName.toLowerCase();
-            path.unshift(sel);
-            const fullPath = path.join(' > ');
-            if (isUnique(fullPath)) return fullPath;
-            current = current.parentElement;
-        }
-        return path.join(' > ');
+        
+        console.log(`✅ Batch processing complete. Success: ${successCount}, Failed: ${failCount}`);
+        return { success: true, successCount, failCount };
     }
 
-    async function playActions(actions, caseNumber) {
-        // Retained standard playback function for recorded scripts...
-        return { success: true };
+    // Helper function for delays
+    function sleep(ms) {
+        return new Promise(resolve => setTimeout(resolve, ms));
     }
 
     // ============================================
@@ -308,10 +224,7 @@ function initRecorder() {
             await sleep(1000); // Wait for search results
         }
 
-        // Helper function for delays
-        function sleep(ms) {
-            return new Promise(resolve => setTimeout(resolve, ms));
-        }
+
 
         // --- 1. Make sure we are in task allocation tab ---
         const taskAllocationLink = Array.from(document.querySelectorAll('.el-menu-item')).find(el => el.textContent.trim().toLowerCase() === 'task allocation');

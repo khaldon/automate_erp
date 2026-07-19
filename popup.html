@@ -27,20 +27,8 @@
       cursor: pointer;
       font-size: 14px;
     }
-    .btn-record {
-      background-color: #e74c3c;
-      color: white;
-    }
-    .btn-stop {
-      background-color: #95a5a6;
-      color: white;
-    }
     .btn-play {
       background-color: #27ae60;
-      color: white;
-    }
-    .btn-clear {
-      background-color: #f39c12;
       color: white;
     }
     textarea {
@@ -53,65 +41,12 @@
       font-family: monospace;
       font-size: 12px;
     }
-    .actions-list {
-      width: 100%;
-      max-height: 160px;
-      overflow-y: auto;
-      margin-top: 10px;
-      border: 1px solid #ddd;
-      border-radius: 4px;
-      font-family: monospace;
-      font-size: 11px;
-      background: white;
-      box-sizing: border-box;
-    }
-    .actions-list .empty {
-      padding: 10px;
-      color: #999;
-      font-family: Arial, sans-serif;
-    }
-    .action-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      padding: 6px 8px;
-      border-bottom: 1px solid #eee;
-    }
-    .action-item:last-child { border-bottom: none; }
-    .action-item.dynamic {
-      background-color: #fff8e1;
-    }
-    .action-item .action-text {
-      flex: 1;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .btn-dynamic-toggle {
-      flex-shrink: 0;
-      padding: 3px 6px;
-      margin: 0;
-      font-size: 10px;
-      border: 1px solid #ccc;
-      border-radius: 3px;
-      background: #f5f5f5;
-      cursor: pointer;
-    }
-    .action-item.dynamic .btn-dynamic-toggle {
-      background: #f39c12;
-      color: white;
-      border-color: #f39c12;
-    }
+
     .status {
       padding: 8px;
       margin-top: 10px;
       border-radius: 4px;
       font-size: 12px;
-    }
-    .status.recording {
-      background-color: #ffe5e5;
-      color: #c0392b;
     }
     .status.playing {
       background-color: #e5f5e5;
@@ -144,16 +79,11 @@
   </style>
 </head>
 <body>
-  <h2>🎯 Task Recorder & Player</h2>
+  <h2>🤖 Task Automator</h2>
   
   <div class="section">
     <label>Case Numbers (comma-separated):</label>
     <input type="text" id="caseNumbers" placeholder="e.g., 23423, 23424, 23425">
-    
-    <div class="checkbox-group">
-      <input type="checkbox" id="enableValidation" checked>
-      <label for="enableValidation">Enable Validation</label>
-    </div>
     
     <div class="checkbox-group">
       <input type="checkbox" id="showDebug" >
@@ -162,19 +92,10 @@
   </div>
   
   <div class="section">
-    <button id="btnRecord" class="btn-record">⏺ Start Recording</button>
-    <button id="btnStop" class="btn-stop" disabled>⏹ Stop</button>
-    <button id="btnPlay" class="btn-play">▶ Play on Cases</button>
     <button id="btnRunAuto" class="btn-play" style="background-color: #9b59b6; border-color: #8e44ad;">🤖 Auto Workflow</button>
-    <button id="btnClear" class="btn-clear">🗑 Clear Recording</button>
   </div>
   
-  <div class="section">
-    <label>Recorded Actions: <span style="font-weight:normal;color:#888;">(click 🔑 on a typed value to use the case number instead)</span></label>
-    <div id="actionsLog" class="actions-list"><div class="empty">Actions will appear here...</div></div>
-  </div>
-  
-  <div id="status" class="status idle">Ready to record</div>
+  <div id="status" class="status idle">Ready</div>
   
   <script src="popup.js"></script>
 </body>

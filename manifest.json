@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Smartee ERP Task Recorder",
-  "version": "1.0.2",
-  "description": "Record and playback tasks on Smartee ERP",
+  "name": "Smartee ERP Automator",
+  "version": "1.0.3",
+  "description": "Automate tasks on Smartee ERP",
   "permissions": [
     "activeTab",
     "storage",

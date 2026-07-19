@@ -1,7 +1,7 @@
 // Background service worker
 
 chrome.runtime.onInstalled.addListener(() => {
-  console.log('Smartee ERP Task Recorder installed');
+  console.log('Smartee ERP Automator installed');
 });
 
 // Handle extension updates
